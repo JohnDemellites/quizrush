@@ -1,10 +1,10 @@
 <template>
   <main class="sheet">
     <header class="sheet-head">
-      <router-link class="brand-link" to="/">QuizRush</router-link>
+      <router-link class="brand-link" to="/"><BrandLogo /></router-link>
       <label class="title-field">
         <span>Quiz title</span>
-        <input v-model="title" maxlength="80" placeholder="Friday warm-up" />
+        <input v-model="title" maxlength="80" placeholder="Harbor trail" />
       </label>
     </header>
 
@@ -77,6 +77,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import BrandLogo from '../components/BrandLogo.vue'
 import { saveHostToken } from '../socket'
 
 const router = useRouter()

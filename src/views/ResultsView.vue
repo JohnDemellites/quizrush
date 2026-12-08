@@ -1,19 +1,26 @@
 <template>
-  <main class="sheet results">
-    <router-link class="brand-link" to="/">QuizRush</router-link>
+  <main class="results-page">
+    <div class="map-frame results-banner" aria-hidden="true">
+      <div class="portrait-map">
+        <img class="trail-map" :src="mapArt" alt="" />
+        <HunterMark class="map-figure figure-chest" />
+      </div>
+    </div>
+  <section class="sheet results">
+    <router-link class="brand-link" to="/"><BrandLogo /></router-link>
     <p v-if="!state && !error">Loading the standings…</p>
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
     <template v-else>
       <p class="kicker">{{ state.title }}</p>
       <h1 v-if="state.phase !== 'ended'">Still in progress</h1>
-      <h1 v-else>Top 3</h1>
-      <p v-if="state.phase !== 'ended'" class="lede">Standings appear here when the last question closes.</p>
+      <h1 v-else>Rankings</h1>
+      <p v-if="state.phase !== 'ended'" class="lede">The rankings appear once the hunter reaches the chest.</p>
       <ol v-if="state.phase === 'ended'" class="podium">
         <li v-for="slot in podium" :key="slot.place" :class="['place', `p${slot.place}`, { empty: !slot.player }]">
           <div class="pillar">
+            <span class="place-no">{{ slot.place }}</span>
             <p class="who">{{ slot.player ? slot.player.nickname : '—' }}</p>
-            <p class="pts">{{ slot.player ? slot.player.score : '' }}</p>
-            <span>{{ slot.place }}</span>
+            <p class="pts">{{ slot.player ? slot.player.score : '—' }}</p>
           </div>
         </li>
       </ol>
@@ -31,6 +38,7 @@
       <p v-else-if="state.phase === 'ended' && state.role === 'host'" class="hint">You hosted this game.</p>
       <p v-else-if="state.phase === 'ended'" class="hint">Open the results on the device you played on to see your score.</p>
     </template>
+  </section>
   </main>
 </template>
 
@@ -38,6 +46,9 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { getSocket, hostToken, playerToken } from '../socket'
+import BrandLogo from '../components/BrandLogo.vue'
+import HunterMark from '../components/HunterMark.vue'
+import mapArt from '../assets/map.png'
 
 const route = useRoute()
 const code = String(route.params.code || '').toUpperCase()

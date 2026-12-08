@@ -1,0 +1,16 @@
+{
+  "title": "Choice fit",
+  "questions": [
+    {
+      "text": "Which trail leads to the chest?",
+      "timeLimit": 60,
+      "correctChoiceId": "a",
+      "choices": [
+        { "id": "a", "text": "Over the bridge" },
+        { "id": "b", "text": "Around the lake" },
+        { "id": "c", "text": "Through the palms" },
+        { "id": "d", "text": "Past the red mark" }
+      ]
+    }
+  ]
+}

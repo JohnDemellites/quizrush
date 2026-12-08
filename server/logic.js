@@ -1,4 +1,6 @@
 const REVEAL_MS = 5000
+export const APPROACH_MS = 1800
+export const CHEST_MS = 1800
 
 export function normalizeQuiz(body) {
   if (!body || typeof body.title !== 'string' || !body.title.trim()) {
@@ -58,8 +60,10 @@ export function createGame({ code, hostToken, title, questions }) {
     phase: 'lobby',
     questionIndex: -1,
     questionStartedAt: 0,
+    approachEndsAt: 0,
     endsAt: 0,
     revealEndsAt: 0,
+    chestEndsAt: 0,
     endedAt: 0,
     players: [],
   }
@@ -110,7 +114,8 @@ export function joinGame(game, { nickname, playerToken }, now) {
 export function startGame(game, now) {
   if (game.phase !== 'lobby') throw new Error('The game has already started.')
   if (game.players.length < 1) throw new Error('Wait for at least one player.')
-  beginQuestion(game, 0, now)
+  game.questionIndex = 0
+  beginQuestion(game, now)
 }
 
 export function submitAnswer(game, playerToken, choiceId, now) {
@@ -148,15 +153,19 @@ export function scorePoints(elapsedMs, limitMs) {
 }
 
 export function hostAdvance(game, now) {
-  if (game.phase === 'question') {
-    game.endsAt = now
-  } else if (game.phase === 'reveal') {
-    game.revealEndsAt = now
-  }
+  if (game.phase === 'approach') game.approachEndsAt = now
+  else if (game.phase === 'question') game.endsAt = now
+  else if (game.phase === 'reveal') game.revealEndsAt = now
+  else if (game.phase === 'chest') game.chestEndsAt = now
+  else return false
   return tick(game, now)
 }
 
 export function tick(game, now) {
+  if (game.phase === 'approach' && now >= game.approachEndsAt) {
+    beginQuestion(game, now)
+    return true
+  }
   if (game.phase === 'question' && (now >= game.endsAt || allAnswered(game))) {
     openReveal(game, now)
     return true
@@ -164,11 +173,15 @@ export function tick(game, now) {
   if (game.phase === 'reveal' && now >= game.revealEndsAt) {
     const next = game.questionIndex + 1
     if (next >= game.questions.length) {
-      game.phase = 'ended'
-      game.endedAt = now
+      beginChest(game, now)
     } else {
-      beginQuestion(game, next, now)
+      beginApproach(game, next, now)
     }
+    return true
+  }
+  if (game.phase === 'chest' && now >= game.chestEndsAt) {
+    game.phase = 'ended'
+    game.endedAt = now
     return true
   }
   return false
@@ -181,13 +194,27 @@ function allAnswered(game) {
   )
 }
 
-function beginQuestion(game, index, now) {
-  const question = game.questions[index]
-  game.phase = 'question'
+function beginChest(game, now) {
+  game.phase = 'chest'
+  game.chestEndsAt = now + CHEST_MS
+  game.revealEndsAt = 0
+}
+
+function beginApproach(game, index, now) {
+  game.phase = 'approach'
   game.questionIndex = index
+  game.approachEndsAt = now + APPROACH_MS
+  game.questionStartedAt = 0
+  game.endsAt = 0
+  game.revealEndsAt = 0
+}
+
+function beginQuestion(game, now) {
+  const question = game.questions[game.questionIndex]
+  game.phase = 'question'
   game.questionStartedAt = now
   game.endsAt = now + question.timeLimit * 1000
-  game.revealEndsAt = 0
+  game.approachEndsAt = 0
 }
 
 function openReveal(game, now) {
@@ -201,8 +228,9 @@ export function rankPlayers(players) {
 
 export function present(game, viewer, now) {
   const ranked = rankPlayers(game.players)
-  const reveal = game.phase === 'reveal' || game.phase === 'ended'
-  const question = game.questionIndex >= 0 ? game.questions[game.questionIndex] : null
+  const reveal = game.phase === 'reveal' || game.phase === 'chest' || game.phase === 'ended'
+  const asking = game.phase === 'question' || game.phase === 'reveal'
+  const question = asking && game.questionIndex >= 0 ? game.questions[game.questionIndex] : null
 
   const ranks = new Map()
   let rank = 0

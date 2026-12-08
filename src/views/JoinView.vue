@@ -8,11 +8,11 @@
   </main>
 
   <main v-else class="sheet narrow">
-    <router-link class="brand-link" to="/">QuizRush</router-link>
+    <router-link class="brand-link" to="/"><BrandLogo /></router-link>
 
     <form v-if="!code" class="stack" @submit.prevent="goToCode">
-      <h1>Join a game</h1>
-      <p class="lede">Enter the code from the host.</p>
+      <h1>Join the hunt</h1>
+      <p class="lede">Enter the code from the host’s map.</p>
       <label class="block">
         <span>Game code</span>
         <input v-model="typed" class="code-input" maxlength="5" autocomplete="off" />
@@ -23,7 +23,7 @@
     <form v-else-if="step === 'nick'" class="stack" @submit.prevent="join">
       <p class="kicker">{{ previewTitle }}</p>
       <h1>Pick a nickname</h1>
-      <p class="lede">You’ll use it on the scoreboard. The game starts when the host says go.</p>
+      <p class="lede">It shows on the rankings. The hunt starts when the host says go.</p>
       <label class="block">
         <span>Nickname</span>
         <input v-model="nickname" maxlength="16" autocomplete="off" />
@@ -35,7 +35,7 @@
     <section v-else-if="step === 'lobby'" class="stack">
       <p class="kicker">{{ state?.title || previewTitle }}</p>
       <h1>You’re in, {{ state?.you?.nickname || nickname }}</h1>
-      <p class="lede">Waiting for the host to start.</p>
+      <p class="lede">Waiting for the host to start the trail.</p>
       <ul class="roster">
         <li v-for="player in state?.players || []" :key="player.nickname">{{ player.nickname }}</li>
       </ul>
@@ -49,6 +49,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import BrandLogo from '../components/BrandLogo.vue'
 import PlayBoard from '../components/PlayBoard.vue'
 import { useClock } from '../clock'
 import { getSocket, newToken, playerToken, savePlayerToken } from '../socket'
@@ -67,10 +68,16 @@ const step = ref('boot')
 
 const code = computed(() => String(route.params.code || '').toUpperCase())
 const { seconds, fraction } = useClock(state)
-const playing = computed(() => state.value && (state.value.phase === 'question' || state.value.phase === 'reveal'))
+const playing = computed(
+  () => state.value && ['approach', 'question', 'reveal', 'chest'].includes(state.value.phase)
+)
 
 function onGame(next) {
   if (next.code !== code.value) return
+  if (next.phase === 'ended') {
+    router.replace(`/results/${next.code}`)
+    return
+  }
   state.value = next
   step.value = next.phase === 'lobby' ? 'lobby' : step.value
 }

@@ -1,12 +1,12 @@
 <template>
   <main v-if="!state" class="sheet narrow">
-    <p class="brand-link">QuizRush</p>
+    <p class="brand-link"><BrandLogo /></p>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-else>Connecting to the room…</p>
   </main>
 
   <PlayBoard
-    v-else-if="state.question && (state.phase === 'question' || state.phase === 'reveal')"
+    v-else-if="playing"
     :state="state"
     :seconds="seconds"
     :fraction="fraction"
@@ -18,9 +18,9 @@
   </main>
 
   <main v-else class="sheet narrow">
-    <router-link class="brand-link" to="/">QuizRush</router-link>
+    <router-link class="brand-link" to="/"><BrandLogo /></router-link>
     <p class="kicker">{{ state.title }}</p>
-    <h1>Share this link</h1>
+    <h1>Share the trail</h1>
     <p class="code">{{ state.code }}</p>
     <p class="link">{{ link }}</p>
     <div class="actions">
@@ -29,7 +29,7 @@
         Start game
       </button>
     </div>
-    <p v-if="state.playerCount < 1" class="hint">Waiting for the first nickname.</p>
+    <p v-if="state.playerCount < 1" class="hint">Waiting for the first hunter.</p>
     <p v-else class="hint">{{ state.playerCount }} in the room.</p>
     <ul class="roster">
       <li v-for="player in state.players" :key="player.nickname">{{ player.nickname }}</li>
@@ -41,6 +41,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import BrandLogo from '../components/BrandLogo.vue'
 import PlayBoard from '../components/PlayBoard.vue'
 import { useClock } from '../clock'
 import { getSocket, hostToken } from '../socket'
@@ -56,6 +57,9 @@ const copied = ref(false)
 const starting = ref(false)
 
 const { seconds, fraction } = useClock(state)
+const playing = computed(() =>
+  ['approach', 'question', 'reveal', 'chest'].includes(state.value?.phase)
+)
 
 const link = computed(() => {
   if (!state.value) return ''
@@ -68,6 +72,10 @@ const link = computed(() => {
 })
 
 function onGame(next) {
+  if (next?.phase === 'ended') {
+    router.replace(`/results/${next.code}`)
+    return
+  }
   state.value = next
   error.value = ''
 }
