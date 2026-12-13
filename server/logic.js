@@ -244,6 +244,8 @@ export function present(game, viewer, now) {
     const player = ranked.find((entry) => entry.token === viewer.playerToken)
     if (player) {
       const answer = player.answers.find((entry) => entry.questionIndex === game.questionIndex)
+      const stepIndex = game.phase === 'approach' ? game.questionIndex - 1 : game.questionIndex
+      const step = player.answers.find((entry) => entry.questionIndex === stepIndex)
       you = {
         nickname: player.nickname,
         score: player.score,
@@ -253,6 +255,7 @@ export function present(game, viewer, now) {
         choiceId: answer ? answer.choiceId : null,
         lastCorrect: answer ? answer.correct : null,
         lastPoints: answer ? answer.points : null,
+        walking: (game.phase === 'approach' || game.phase === 'chest') && Boolean(step?.correct),
       }
     }
   }
@@ -284,6 +287,7 @@ export function present(game, viewer, now) {
       nickname: player.nickname,
       score: player.score,
       rank: ranks.get(player),
+      correctCount: player.answers.filter((entry) => entry.correct).length,
     })),
     you,
     role: viewer.role,

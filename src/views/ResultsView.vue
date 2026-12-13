@@ -1,11 +1,22 @@
 <template>
-  <main class="results-page">
-    <div class="map-frame results-banner" aria-hidden="true">
+  <main class="results-page" :class="{ 'host-results': isHost }">
+    <div v-if="!isHost" class="map-frame results-banner" aria-hidden="true">
       <div class="portrait-map">
         <img class="trail-map" :src="mapArt" alt="" />
-        <HunterMark class="map-figure figure-chest" />
+        <HunterMark
+          v-for="hunter in hunters"
+          :key="hunter.key"
+          class="map-figure"
+          :style="{ left: `${hunter.x}%`, top: `${hunter.y}%` }"
+        />
       </div>
     </div>
+    <StandingsTable
+      v-else-if="state?.phase === 'ended'"
+      class="results-banner host-standings"
+      :players="state.players"
+      :question-count="state.questionCount"
+    />
   <section class="sheet results">
     <router-link class="brand-link" to="/"><BrandLogo /></router-link>
     <p v-if="!state && !error">Loading the standings…</p>
@@ -35,8 +46,12 @@
           of {{ state.questionCount }}.
         </p>
       </section>
-      <p v-else-if="state.phase === 'ended' && state.role === 'host'" class="hint">You hosted this game.</p>
-      <p v-else-if="state.phase === 'ended'" class="hint">Open the results on the device you played on to see your score.</p>
+      <StandingsTable
+        v-if="state.phase === 'ended' && !isHost"
+        :players="state.players"
+        :question-count="state.questionCount"
+      />
+      <p v-if="state.phase === 'ended' && !state.you && state.role !== 'host'" class="hint">Open the results on the device you played on to see your score.</p>
     </template>
   </section>
   </main>
@@ -48,13 +63,33 @@ import { useRoute } from 'vue-router'
 import { getSocket, hostToken, playerToken } from '../socket'
 import BrandLogo from '../components/BrandLogo.vue'
 import HunterMark from '../components/HunterMark.vue'
+import StandingsTable from '../components/StandingsTable.vue'
 import mapArt from '../assets/map.png'
+import { pointOnTrail } from '../trail'
 
 const route = useRoute()
 const code = String(route.params.code || '').toUpperCase()
 const socket = getSocket()
 const state = ref(null)
 const error = ref('')
+const isHost = computed(() => state.value?.role === 'host')
+
+const hunters = computed(() => {
+  const game = state.value
+  if (!game || game.questionCount < 1) return []
+  const people = game.you
+    ? [{ key: 'you', correctCount: game.you.correctCount }]
+    : (game.players || [])
+        .filter((player) => Number.isFinite(player.correctCount))
+        .map((player) => ({ key: player.nickname, correctCount: player.correctCount }))
+  const placed = people.length
+    ? people
+    : [{ key: 'finish', correctCount: game.questionCount }]
+  return placed.map((person) => {
+    const point = pointOnTrail(person.correctCount / game.questionCount)
+    return { key: person.key, x: point.x, y: point.y }
+  })
+})
 
 const podium = computed(() => {
   const players = state.value?.players || []

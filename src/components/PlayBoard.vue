@@ -14,7 +14,7 @@
         <img class="trail-map" :src="mapArt" alt="" />
         <div
           class="hunter"
-          :class="{ moving: state.phase === 'approach' || state.phase === 'chest' }"
+          :class="{ moving: walking }"
           :style="{ left: `${hunterPoint.x}%`, top: `${hunterPoint.y}%` }"
         >
           <HunterMark />
@@ -23,10 +23,7 @@
     </div>
 
     <div class="play-half">
-    <p v-if="state.phase === 'approach'" class="trail-note">
-      Heading to marker {{ state.questionIndex + 1 }}.
-    </p>
-    <p v-else-if="state.phase === 'chest'" class="trail-note">Heading for the chest.</p>
+    <p v-if="trailNote" class="trail-note">{{ trailNote }}</p>
     <div v-if="state.question" class="quest" :key="state.questionIndex">
       <div v-if="state.phase === 'question'" class="timer-track" aria-hidden="true">
         <div class="timer-fill" :style="{ transform: `scaleX(${fraction})` }"></div>
@@ -68,6 +65,7 @@ import BrandLogo from './BrandLogo.vue'
 import HunterMark from './HunterMark.vue'
 import ShapeMark from './ShapeMark.vue'
 import mapArt from '../assets/map.png'
+import { pointOnTrail } from '../trail'
 
 const props = defineProps({
   state: { type: Object, required: true },
@@ -77,7 +75,7 @@ const props = defineProps({
 
 defineEmits(['answer', 'advance'])
 
-const shapes = ['triangle', 'diamond', 'circle', 'square']
+const shapes = ['star', 'heart', 'hexagon', 'shield']
 const tones = ['coral', 'cobalt', 'sun', 'pine']
 const pose = ref('start')
 
@@ -96,18 +94,22 @@ const advanceLabel = computed(() => {
   return 'End question'
 })
 
-const path = [
-  { x: 21, y: 75 },
-  { x: 32, y: 69 },
-  { x: 43, y: 64 },
-  { x: 53, y: 61 },
-  { x: 62, y: 59 },
-  { x: 70, y: 56 },
-  { x: 76, y: 50 },
-  { x: 80, y: 38 },
-]
+const walking = computed(() => {
+  if (props.state.you) return Boolean(props.state.you.walking)
+  return props.state.phase === 'approach' || props.state.phase === 'chest'
+})
 
-const hunterPoint = computed(() => pointAt(progress()))
+const trailNote = computed(() => {
+  if (!walking.value) return ''
+  const reachedChest = props.state.you
+    ? props.state.you.correctCount >= props.state.questionCount
+    : props.state.phase === 'chest'
+  if (reachedChest) return 'Heading for the chest.'
+  if (props.state.you) return 'Heading to the next marker.'
+  return `Heading to marker ${props.state.questionIndex + 1}.`
+})
+
+const hunterPoint = computed(() => pointOnTrail(progress()))
 
 function progress() {
   if (pose.value === 'chest') return 1
@@ -117,32 +119,19 @@ function progress() {
   return index / count
 }
 
-function pointAt(t) {
-  const lengths = []
-  let total = 0
-  for (let i = 0; i < path.length - 1; i += 1) {
-    const len = Math.hypot(path[i + 1].x - path[i].x, path[i + 1].y - path[i].y)
-    lengths.push(len)
-    total += len
-  }
-  let remain = Math.min(1, Math.max(0, t)) * total
-  for (let i = 0; i < lengths.length; i += 1) {
-    if (remain <= lengths[i] || i === lengths.length - 1) {
-      const step = lengths[i] === 0 ? 0 : remain / lengths[i]
-      return {
-        x: path[i].x + (path[i + 1].x - path[i].x) * step,
-        y: path[i].y + (path[i + 1].y - path[i].y) * step,
-      }
-    }
-    remain -= lengths[i]
-  }
-  return path[0]
-}
-
 function targetPose() {
-  if (props.state.phase === 'chest') return 'chest'
-  if (props.state.questionIndex < 0) return 'start'
-  return props.state.questionIndex
+  const you = props.state.you
+  if (!you) {
+    if (props.state.phase === 'chest') return 'chest'
+    if (props.state.questionIndex < 0) return 'start'
+    return props.state.questionIndex
+  }
+  let steps = you.correctCount || 0
+  const stillAnswering = props.state.phase === 'question' || props.state.phase === 'reveal'
+  if (stillAnswering && you.lastCorrect) steps -= 1
+  steps = Math.max(0, steps)
+  if (steps >= props.state.questionCount) return 'chest'
+  return steps
 }
 
 function mark(choice) {
@@ -166,7 +155,12 @@ onMounted(() => {
 })
 
 watch(
-  () => [props.state.phase, props.state.questionIndex],
+  () => [
+    props.state.phase,
+    props.state.questionIndex,
+    props.state.you?.correctCount,
+    props.state.you?.lastCorrect,
+  ],
   () => {
     pose.value = targetPose()
   }

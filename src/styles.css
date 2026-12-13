@@ -238,9 +238,6 @@ h1:not(.prompt):not(.logo),
 
 .map-figure .bob { animation: bob 1.4s ease-in-out infinite; }
 
-.figure-start { left: 21%; top: 75%; }
-.figure-chest { left: 80%; top: 38%; }
-
 .slab {
   display: grid;
   place-items: center;
@@ -332,7 +329,56 @@ legend {
   text-shadow: 0 1px 0 #6a3d16;
 }
 
+.saved-list { margin-top: 1.2rem; }
+.saved-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 0.6rem;
+}
+.saved-head h2 { margin: 0; }
+.saved-list h2 {
+  margin: 0;
+  color: #fff6d8;
+  font-size: 1.25rem;
+  text-shadow:
+    0 2px 0 #3d210c,
+    2px 0 0 #3d210c,
+    -2px 0 0 #3d210c,
+    0 -2px 0 #3d210c;
+}
+.saved-list ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+}
+.saved-list li { display: flex; gap: 0.5rem; align-items: center; }
+.saved-open {
+  flex: 1;
+  text-align: left;
+  border: 3px solid #6a3d16;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fff4cf 0%, #f6d48a 58%, #e7b85c 100%);
+  color: #6a3d16;
+  font-family: "Nunito", "Avenir Next", sans-serif;
+  font-weight: 800;
+  min-height: 44px;
+  padding: 0.4rem 0.8rem;
+  cursor: pointer;
+  box-shadow: inset 0 2px 0 rgba(255, 236, 190, 0.7), 0 3px 0 #4e2c10;
+}
+.saved-open.on {
+  color: #fff6d8;
+  background: linear-gradient(180deg, #f2c56e 0%, #e09a3c 42%, #c47c28 100%);
+  text-shadow: 0 1px 0 #6a3d16;
+}
+
 .editor, .stack { display: grid; gap: 1rem; }
+.editor-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 0.7rem; }
 
 .editor-top {
   display: flex;
@@ -782,6 +828,60 @@ fieldset {
   padding: 1rem 1.2rem 1.2rem;
 }
 .mine h2 { margin: 0; font-size: 1.4rem; }
+
+.standings { margin-top: 1.2rem; }
+.host-standings.standings { margin: 0 auto; width: min(640px, 100%); }
+.host-standings.results-banner { height: auto; padding: 1.2rem; }
+.standings h2 {
+  margin: 0 0 0.35rem;
+  color: #fff6d8;
+  font-size: 1.45rem;
+  text-align: center;
+  text-shadow:
+    0 2px 0 #3d210c,
+    2px 0 0 #3d210c,
+    -2px 0 0 #3d210c,
+    0 2px 0 #3d210c,
+    0 -2px 0 #3d210c,
+    2px 2px 0 #3d210c,
+    -2px 2px 0 #3d210c,
+    2px -2px 0 #3d210c,
+    -2px -2px 0 #3d210c;
+}
+.standings table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 0.5rem;
+  color: #6a3d16;
+  font-weight: 800;
+}
+.standings th {
+  padding: 0 0.55rem;
+  color: #fff6d8;
+  font-size: 0.95rem;
+  text-align: left;
+  text-shadow: 0 2px 0 #3d210c, 1px 0 0 #3d210c, -1px 0 0 #3d210c, 0 -1px 0 #3d210c;
+}
+.standings th:nth-child(3),
+.standings th:nth-child(4),
+.standings td:nth-child(3),
+.standings td:nth-child(4) { text-align: right; }
+.standings td {
+  padding: 0.5rem 0.55rem;
+  background: linear-gradient(180deg, #fff4cf 0%, #f6d48a 58%, #e7b85c 100%);
+  border-top: 3px solid #6a3d16;
+  border-bottom: 3px solid #6a3d16;
+}
+.standings td:first-child {
+  width: 3.2rem;
+  text-align: center;
+  border-left: 3px solid #6a3d16;
+  border-radius: 12px 0 0 12px;
+}
+.standings td:last-child {
+  border-right: 3px solid #6a3d16;
+  border-radius: 0 12px 12px 0;
+}
 .big {
   margin: 0.2rem 0;
   font-family: "Nunito", "Avenir Next", sans-serif;
@@ -794,6 +894,11 @@ fieldset {
 @media (min-width: 900px) {
   .results-page { display: grid; grid-template-columns: minmax(320px, 0.9fr) minmax(360px, 1fr); }
   .results-banner { height: auto; min-height: 100dvh; padding: 1.4rem; }
+  .host-results .host-standings {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
   .results-page .sheet {
     width: min(460px, calc(100% - 3rem));
     margin: 0;
